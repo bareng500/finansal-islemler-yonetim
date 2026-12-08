@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { overflow:hidden; background:#070d1a; color:#e0d8c8; font-family:'Space Grotesk',sans-serif; }
+    ::-webkit-scrollbar { width:3px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(200,169,81,0.22); border-radius:2px; }
+    @keyframes fadeIn      { from{opacity:0}to{opacity:1} }
+    @keyframes fadeInUp    { from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)} }
+    @keyframes popIn       { from{opacity:0;transform:scale(0.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)} }
+    @keyframes pulse       { 0%,100%{opacity:0.4}50%{opacity:1} }
+    @keyframes growFromOrigin { from{opacity:0;transform:scale(0.08)}to{opacity:1;transform:scale(1)} }
+    .cal-cell { transition:filter 0.18s ease; cursor:pointer; }
+    .cal-cell:hover { filter:brightness(1.35) saturate(1.1); }
+    .fincard { animation:fadeInUp 0.3s ease; transition:all 0.18s cubic-bezier(0.25,0.1,0.25,1); cursor:pointer; user-select:none; }
+    .ng:hover  { background:rgba(30,92,60,0.32)!important;  border-color:rgba(48,168,96,0.5)!important; transform:translateX(3px); }
+    .ngd:hover { background:rgba(106,20,36,0.32)!important; border-color:rgba(192,40,64,0.5)!important; transform:translateX(3px); }
+    .ca:hover  { background:rgba(14,64,52,0.32)!important;  border-color:rgba(28,120,96,0.5)!important; transform:translateX(3px); }
+    .co:hover  { background:rgba(98,32,18,0.32)!important;  border-color:rgba(190,82,32,0.5)!important; transform:translateX(3px); }
+    .nav-btn { transition:all 0.2s; }
+    .nav-btn:hover { background:rgba(200,169,81,0.1)!important; border-color:rgba(200,169,81,0.4)!important; color:#c8a951!important; }
+    .add-btn { transition:all 0.2s; }
+    .add-btn:hover { opacity:0.72; }
+    .btn-p { transition:all 0.2s; }
+    .btn-p:hover { filter:brightness(1.14); transform:translateY(-2px); }
+    .btn-s { transition:all 0.2s; }
+    .btn-s:hover { background:rgba(255,255,255,0.1)!important; color:#e0d8c8!important; }
+    .mc { transition:all 0.2s; }
+    .mc:hover { background:rgba(255,255,255,0.12)!important; color:#e0d8c8!important; }
+    .vb { transition:all 0.2s; }
+    .vb:hover { background:rgba(200,169,81,0.22)!important; }
+    input, select { outline:none; }
+    input:focus, select:focus { border-color:rgba(200,169,81,0.5)!important; background:rgba(255,255,255,0.07)!important; }
+    input::placeholder { color:#2a3850; }
+    .pulse-dot { animation:pulse 2s infinite; }
+    .cal-zone { cursor:ns-resize; }
+  </style>
+</helmet>
+
+<div style="display:flex; width:100vw; height:100vh; overflow:hidden; background:linear-gradient(145deg,#060c18,#070e1c);">
+
+  <!-- ══════ LEFT: 3D CALENDAR ══════ -->
+  <div class="cal-zone" style="width:66%; height:100%; display:flex; flex-direction:column; padding:14px 10px 10px 18px; overflow:hidden;">
+
+    <!-- Header -->
+    <div style="display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:8px; flex-shrink:0;">
+      <div>
+        <div style="font-size:9px; color:#2a3850; letter-spacing:3px; text-transform:uppercase; margin-bottom:3px;">Finansal Takvim</div>
+        <div style="font-size:20px; font-weight:700; color:#e0d8c8; letter-spacing:-0.5px; text-transform:capitalize;">{{ calTitle }}</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <sc-if value="{{ hasSelectedRecord }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; align-items:center; gap:7px; background:rgba(200,169,81,0.06); border:1px solid rgba(200,169,81,0.22); border-radius:8px; padding:5px 10px; animation:fadeIn 0.3s ease;">
+            <div class="pulse-dot" style="width:6px; height:6px; border-radius:50%; background:#c8a951; flex-shrink:0;"></div>
+            <span style="font-size:11px; color:#c8a951; max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ selectedRecord.firma }}</span>
+            <button class="vb" onClick="{{ deselectRecord }}" style="background:rgba(200,169,81,0.1); border:1px solid rgba(200,169,81,0.3); color:#c8a951; border-radius:5px; padding:2px 8px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:500;">Vazgeç</button>
+          </div>
+        </sc-if>
+        <div style="font-size:9px; color:#2a3850;">{{ calLabel }}</div>
+      </div>
+    </div>
+
+    <!-- Day Labels -->
+    <div style="display:flex; gap:3px; margin-bottom:3px; flex-shrink:0;">
+      <sc-for list="{{ dayLabels }}" as="dl" hint-placeholder-count="7">
+        <div style="flex:1; text-align:center; font-size:8px; color:#253242; letter-spacing:2px; font-weight:600; text-transform:uppercase;">{{ dl }}</div>
+      </sc-for>
+    </div>
+
+    <!-- Top Nav -->
+    <div style="display:flex; justify-content:center; margin-bottom:3px; flex-shrink:0;">
+      <button class="nav-btn" onClick="{{ prevWeek }}" style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); color:#2a3850; border-radius:6px; padding:2px 36px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:500; letter-spacing:0.5px;">▲  Önceki Hafta</button>
+    </div>
+
+    <!-- 3D Grid — clip-path prevents bottom overflow -->
+    <div style="flex:1; min-height:0; overflow:hidden; clip-path:inset(0 0 0 0);">
+      <div style="width:100%; height:100%; perspective:1200px; perspective-origin:62% 72%;">
+        <div style="width:100%; height:100%; transform:rotateX(20deg); transform-origin:center 55%; transition:transform 0.5s cubic-bezier(0.25,0.1,0.25,1);">
+          <div style="width:100%; height:100%; display:flex; flex-direction:column; gap:2px;">
+            <sc-for list="{{ calRows }}" as="weekRow" hint-placeholder-count="9">
+              <div style="flex:{{ weekRow.flex }}; display:flex; gap:2px; min-height:0; transition:flex 0.5s ease;">
+                <sc-for list="{{ weekRow.days }}" as="day" hint-placeholder-count="7">
+                  <div class="cal-cell" onClick="{{ onDayClick }}" data-dayid="{{ day.id }}" style="flex:{{ day.cellFlex }}; background:{{ day.bg }}; border:{{ day.bdr }}; border-radius:3px; padding:3px 4px; position:relative; overflow:hidden; box-shadow:{{ day.shadow }}; z-index:{{ day.z }}; min-height:0; transition:flex 0.5s ease,background 0.4s ease,border 0.4s ease;">
+                    <!-- Day number -->
+                    <div style="font-size:{{ day.numSz }}; font-weight:{{ day.numWt }}; color:{{ day.numCol }}; line-height:1; font-family:'DM Mono',monospace; margin-bottom:1px;">{{ day.num }}</div>
+                    <!-- Range end: bright solid gold -->
+                    <sc-if value="{{ day.isRangeEnd }}" hint-placeholder-val="{{ false }}">
+                      <div style="position:absolute; bottom:0; left:0; right:0; height:3px; background:#c8a951; box-shadow:0 0 10px rgba(200,169,81,0.9);"></div>
+                      <div style="position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:50%; background:#c8a951; box-shadow:0 0 5px rgba(200,169,81,0.8);"></div>
+                    </sc-if>
+                    <!-- Range start -->
+                    <sc-if value="{{ day.isRangeStart }}" hint-placeholder-val="{{ false }}">
+                      <div class="pulse-dot" style="position:absolute; bottom:0; left:0; right:0; height:2px; background:linear-gradient(90deg,#c8a951 40%,transparent);"></div>
+                    </sc-if>
+                    <!-- Range middle -->
+                    <sc-if value="{{ day.isRangeMid }}" hint-placeholder-val="{{ false }}">
+                      <div class="pulse-dot" style="position:absolute; bottom:0; left:0; right:0; height:1.5px; background:linear-gradient(90deg,transparent,rgba(200,169,81,0.4),transparent);"></div>
+                    </sc-if>
+                    <!-- 3D banknote stack visuals for each payment -->
+                    <sc-for list="{{ day.items }}" as="ditem" hint-placeholder-count="0">
+                      <div style="perspective:100px; position:relative; width:100%; height:{{ ditem.noteH }}; margin-top:2px; overflow:visible;">
+                        <div style="position:absolute; inset:0; background:{{ ditem.bg1 }}; border-radius:2px; transform:{{ ditem.tfm3 }}; opacity:0.65;"></div>
+                        <div style="position:absolute; inset:0; background:linear-gradient(135deg,{{ ditem.bg1 }},{{ ditem.bg2 }}); border-radius:2px; transform:{{ ditem.tfm2 }}; opacity:0.82;"></div>
+                        <div style="position:absolute; inset:0; background:linear-gradient(135deg,{{ ditem.bg2 }},{{ ditem.bg3 }}); border-radius:2px; transform:{{ ditem.tfm1 }}; box-shadow:{{ ditem.shadow }}; border:1px solid {{ ditem.bdColor }}; display:flex; align-items:center; padding:0 3px; gap:2px; overflow:hidden;">
+                          <span style="font-size:7px; font-weight:700; color:{{ ditem.textCol }}; line-height:1; flex-shrink:0;">{{ ditem.sym }}</span>
+                          <span style="font-size:6px; font-weight:600; color:{{ ditem.textCol }}; font-family:'DM Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; line-height:1;">{{ ditem.amount }}</span>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div style="display:flex; justify-content:center; margin-top:3px; flex-shrink:0;">
+      <button class="nav-btn" onClick="{{ nextWeek }}" style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); color:#2a3850; border-radius:6px; padding:2px 36px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:500; letter-spacing:0.5px;">▼  Sonraki Hafta</button>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div style="width:1px; flex-shrink:0; background:linear-gradient(to bottom,transparent,rgba(200,169,81,0.13) 12%,rgba(200,169,81,0.13) 88%,transparent);"></div>
+
+  <!-- ══════ RIGHT: 4 COLUMNS ══════ -->
+  <div class="right-panel" style="flex:1; height:100%; display:flex; overflow:hidden;">
+
+    <!-- Col 1: Nakit Gelen -->
+    <div style="flex:1; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.04); overflow:hidden;">
+      <div style="padding:10px 6px 7px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.05);">
+        <div style="perspective:150px; width:68px; height:38px; margin:0 auto 6px; position:relative;">
+          <div style="position:absolute; inset:0; background:linear-gradient(135deg,#153828,#1e5838); border-radius:4px; transform:rotateZ(-3deg) rotateY(4deg); opacity:0.5;"></div>
+          <div style="position:absolute; inset:1px; background:linear-gradient(135deg,#1a4a32,#246a46); border-radius:4px; transform:rotateY(7deg); opacity:0.75;"></div>
+          <div style="position:absolute; inset:2px; background:linear-gradient(135deg,#1e5c3c,#30a860,#1e5c3c); border-radius:4px; transform:rotateZ(1.5deg) rotateY(-5deg); box-shadow:-2px 2px 8px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.18); border:1px solid rgba(48,168,96,0.28); display:flex; align-items:center; justify-content:center;">
+            <span style="font-size:16px; font-weight:700; color:#ccf0de; text-shadow:0 1px 3px rgba(0,0,0,0.5);">₺</span>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:2px;">Nakit Gelen</div>
+          <div style="font-size:10px; color:#30a860; font-weight:600; font-family:'DM Mono',monospace;">{{ nakitGelenTotal }}</div>
+        </div>
+      </div>
+      <div style="flex:1; overflow-y:auto; padding:4px 5px 0;">
+        <sc-for list="{{ nakitGelen }}" as="rec" hint-placeholder-count="3">
+          <div class="fincard ng" data-id="{{ rec.id }}" onClick="{{ onRecordClick }}" style="background:rgba(30,92,60,0.11); border:1px solid rgba(48,168,96,0.17); border-radius:5px; padding:6px; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <span style="font-size:10px; font-weight:600; color:#30a860; font-family:'DM Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;">{{ rec.currencySymbol }}{{ rec.tutarFormatted }}</span>
+              <span style="font-size:8px; color:{{ rec.urgencyColor }}; background:{{ rec.urgencyBg }}; border-radius:3px; padding:1px 4px; margin-left:3px; flex-shrink:0;">{{ rec.daysLabel }}</span>
+            </div>
+            <div style="font-size:9px; color:#a8a090; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ rec.firma }}</div>
+            <div style="font-size:8px; color:#2a3850; margin-top:2px; font-family:'DM Mono',monospace;">{{ rec.sonOdemeTarihiLabel }}</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ nakitGelenEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 8px; text-align:center; color:#2a3850; font-size:9px; line-height:1.7;">Kayıt<br>yok</div>
+        </sc-if>
+      </div>
+      <div style="padding:5px; flex-shrink:0; border-top:1px solid rgba(255,255,255,0.04);">
+        <button class="add-btn" onClick="{{ openNakitGelenForm }}" style="width:100%; background:rgba(30,92,60,0.15); border:1px dashed rgba(48,168,96,0.25); color:#30a860; border-radius:5px; padding:5px; cursor:pointer; font-family:inherit; font-size:9px; font-weight:500;">+ Gelen Ekle</button>
+      </div>
+    </div>
+
+    <!-- Col 2: Nakit Giden -->
+    <div style="flex:1; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.04); overflow:hidden;">
+      <div style="padding:10px 6px 7px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.05);">
+        <div style="perspective:150px; width:68px; height:38px; margin:0 auto 6px; position:relative;">
+          <div style="position:absolute; inset:0; background:linear-gradient(135deg,#4a0e18,#820c22); border-radius:4px; transform:rotateZ(-3deg) rotateY(-4deg); opacity:0.5;"></div>
+          <div style="position:absolute; inset:1px; background:linear-gradient(135deg,#601220,#a01a30); border-radius:4px; transform:rotateY(-7deg); opacity:0.75;"></div>
+          <div style="position:absolute; inset:2px; background:linear-gradient(135deg,#6a1424,#c02840,#6a1424); border-radius:4px; transform:rotateZ(1.5deg) rotateY(5deg); box-shadow:2px 2px 8px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.15); border:1px solid rgba(192,40,64,0.28); display:flex; align-items:center; justify-content:center;">
+            <span style="font-size:16px; font-weight:700; color:#fce8ee; text-shadow:0 1px 3px rgba(0,0,0,0.5);">₺</span>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:2px;">Nakit Giden</div>
+          <div style="font-size:10px; color:#c02840; font-weight:600; font-family:'DM Mono',monospace;">{{ nakitGidenTotal }}</div>
+        </div>
+      </div>
+      <div style="flex:1; overflow-y:auto; padding:4px 5px 0;">
+        <sc-for list="{{ nakitGiden }}" as="rec" hint-placeholder-count="3">
+          <div class="fincard ngd" data-id="{{ rec.id }}" onClick="{{ onRecordClick }}" style="background:rgba(106,20,36,0.11); border:1px solid rgba(192,40,64,0.17); border-radius:5px; padding:6px; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <span style="font-size:10px; font-weight:600; color:#d04060; font-family:'DM Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;">{{ rec.currencySymbol }}{{ rec.tutarFormatted }}</span>
+              <span style="font-size:8px; color:{{ rec.urgencyColor }}; background:{{ rec.urgencyBg }}; border-radius:3px; padding:1px 4px; margin-left:3px; flex-shrink:0;">{{ rec.daysLabel }}</span>
+            </div>
+            <div style="font-size:9px; color:#a8a090; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ rec.firma }}</div>
+            <div style="font-size:8px; color:#2a3850; margin-top:2px; font-family:'DM Mono',monospace;">{{ rec.sonOdemeTarihiLabel }}</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ nakitGidenEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 8px; text-align:center; color:#2a3850; font-size:9px; line-height:1.7;">Kayıt<br>yok</div>
+        </sc-if>
+      </div>
+      <div style="padding:5px; flex-shrink:0; border-top:1px solid rgba(255,255,255,0.04);">
+        <button class="add-btn" onClick="{{ openNakitGidenForm }}" style="width:100%; background:rgba(106,20,36,0.15); border:1px dashed rgba(192,40,64,0.25); color:#d04060; border-radius:5px; padding:5px; cursor:pointer; font-family:inherit; font-size:9px; font-weight:500;">+ Giden Ekle</button>
+      </div>
+    </div>
+
+    <!-- Col 3: Çek Alacak -->
+    <div style="flex:1; display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.04); overflow:hidden;">
+      <div style="padding:10px 6px 7px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.05);">
+        <div style="perspective:150px; width:68px; height:38px; margin:0 auto 6px; position:relative;">
+          <div style="position:absolute; inset:0; background:linear-gradient(135deg,#0a3228,#103c30); border-radius:3px; transform:rotateZ(-3deg) rotateY(4deg); opacity:0.5;"></div>
+          <div style="position:absolute; inset:1px; background:linear-gradient(135deg,#0e4034,#166050); border-radius:3px; transform:rotateY(8deg); opacity:0.76;"></div>
+          <div style="position:absolute; inset:2px; background:linear-gradient(135deg,#0e4034,#1c7860,#0e4034); border-radius:3px; transform:rotateZ(1.5deg) rotateY(-6deg); box-shadow:-2px 2px 8px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.12); border:1px solid rgba(28,120,96,0.3); padding:4px 6px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="font-size:5.5px; color:rgba(255,255,255,0.35); border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:2px; font-family:'DM Mono',monospace; letter-spacing:0.5px;">ÇEK ALACAK</div>
+            <div style="border-bottom:1px solid rgba(255,255,255,0.08);"></div>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:2px;">Çek Alacak</div>
+          <div style="font-size:10px; color:#1c7860; font-weight:600; font-family:'DM Mono',monospace;">{{ cekAlacakTotal }}</div>
+        </div>
+      </div>
+      <div style="flex:1; overflow-y:auto; padding:4px 5px 0;">
+        <sc-for list="{{ cekAlacak }}" as="rec" hint-placeholder-count="2">
+          <div class="fincard ca" data-id="{{ rec.id }}" onClick="{{ onRecordClick }}" style="background:rgba(14,64,52,0.11); border:1px solid rgba(28,120,96,0.18); border-radius:5px; padding:6px; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <span style="font-size:10px; font-weight:600; color:#1e9878; font-family:'DM Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;">{{ rec.currencySymbol }}{{ rec.tutarFormatted }}</span>
+              <span style="font-size:8px; color:{{ rec.urgencyColor }}; background:{{ rec.urgencyBg }}; border-radius:3px; padding:1px 4px; margin-left:3px; flex-shrink:0;">{{ rec.daysLabel }}</span>
+            </div>
+            <div style="font-size:9px; color:#a8a090; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ rec.firma }}</div>
+            <div style="font-size:8px; color:#2a3850; margin-top:2px; font-family:'DM Mono',monospace;">{{ rec.cekNo }}</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ cekAlacakEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 8px; text-align:center; color:#2a3850; font-size:9px; line-height:1.7;">Kayıt<br>yok</div>
+        </sc-if>
+      </div>
+      <div style="padding:5px; flex-shrink:0; border-top:1px solid rgba(255,255,255,0.04);">
+        <button class="add-btn" onClick="{{ openCekAlacakForm }}" style="width:100%; background:rgba(14,64,52,0.15); border:1px dashed rgba(28,120,96,0.25); color:#1e9878; border-radius:5px; padding:5px; cursor:pointer; font-family:inherit; font-size:9px; font-weight:500;">+ Çek Ekle</button>
+      </div>
+    </div>
+
+    <!-- Col 4: Çek Ödenecek -->
+    <div style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+      <div style="padding:10px 6px 7px; flex-shrink:0; border-bottom:1px solid rgba(255,255,255,0.05);">
+        <div style="perspective:150px; width:68px; height:38px; margin:0 auto 6px; position:relative;">
+          <div style="position:absolute; inset:0; background:linear-gradient(135deg,#4a1a06,#882c0e); border-radius:3px; transform:rotateZ(-3deg) rotateY(-4deg); opacity:0.5;"></div>
+          <div style="position:absolute; inset:1px; background:linear-gradient(135deg,#602010,#a03818); border-radius:3px; transform:rotateY(-8deg); opacity:0.76;"></div>
+          <div style="position:absolute; inset:2px; background:linear-gradient(135deg,#622012,#be5220,#622012); border-radius:3px; transform:rotateZ(1.5deg) rotateY(6deg); box-shadow:2px 2px 8px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.12); border:1px solid rgba(190,82,32,0.3); padding:4px 6px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="font-size:5.5px; color:rgba(255,255,255,0.35); border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:2px; font-family:'DM Mono',monospace; letter-spacing:0.5px;">ÖD. ÇEKİ</div>
+            <div style="border-bottom:1px solid rgba(255,255,255,0.08);"></div>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:2px;">Çek Ödenecek</div>
+          <div style="font-size:10px; color:#be5220; font-weight:600; font-family:'DM Mono',monospace;">{{ cekOdemeTotal }}</div>
+        </div>
+      </div>
+      <div style="flex:1; overflow-y:auto; padding:4px 5px 0;">
+        <sc-for list="{{ cekOdeme }}" as="rec" hint-placeholder-count="2">
+          <div class="fincard co" data-id="{{ rec.id }}" onClick="{{ onRecordClick }}" style="background:rgba(98,32,18,0.11); border:1px solid rgba(190,82,32,0.18); border-radius:5px; padding:6px; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <span style="font-size:10px; font-weight:600; color:#d06030; font-family:'DM Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;">{{ rec.currencySymbol }}{{ rec.tutarFormatted }}</span>
+              <span style="font-size:8px; color:{{ rec.urgencyColor }}; background:{{ rec.urgencyBg }}; border-radius:3px; padding:1px 4px; margin-left:3px; flex-shrink:0;">{{ rec.daysLabel }}</span>
+            </div>
+            <div style="font-size:9px; color:#a8a090; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ rec.firma }}</div>
+            <div style="font-size:8px; color:#2a3850; margin-top:2px; font-family:'DM Mono',monospace;">{{ rec.cekNo }}</div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ cekOdemeEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 8px; text-align:center; color:#2a3850; font-size:9px; line-height:1.7;">Kayıt<br>yok</div>
+        </sc-if>
+      </div>
+      <div style="padding:5px; flex-shrink:0; border-top:1px solid rgba(255,255,255,0.04);">
+        <button class="add-btn" onClick="{{ openCekOdemeForm }}" style="width:100%; background:rgba(98,32,18,0.15); border:1px dashed rgba(190,82,32,0.25); color:#d06030; border-radius:5px; padding:5px; cursor:pointer; font-family:inherit; font-size:9px; font-weight:500;">+ Çek Ekle</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════ DAY CELL POPUP ══════ -->
+<sc-if value="{{ hasDayModal }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDayModalBg }}" style="position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:200; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease;">
+    <div onClick="{{ stopProp }}" style="background:#0b1424; border:1px solid rgba(200,169,81,0.2); border-radius:16px; padding:24px; width:450px; max-width:92vw; max-height:80vh; overflow-y:auto; box-shadow:0 30px 80px rgba(0,0,0,0.9); transform-origin:{{ dayModal.animOrigin }}; animation:growFromOrigin 0.42s cubic-bezier(0.34,1.56,0.64,1);">
+      <!-- Header -->
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px;">
+        <div>
+          <div style="font-size:9px; color:#2a3850; text-transform:uppercase; letter-spacing:2px; margin-bottom:4px;">Günlük Özet</div>
+          <div style="font-size:17px; font-weight:700; color:#e0d8c8; letter-spacing:-0.3px; text-transform:capitalize;">{{ dayModal.dateLabel }}</div>
+        </div>
+        <button class="mc" onClick="{{ closeDayModal }}" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:#2a3850; border-radius:7px; width:30px; height:30px; cursor:pointer; font-size:16px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">×</button>
+      </div>
+      <!-- Totals -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:16px;">
+        <div style="background:rgba(48,168,96,0.08); border:1px solid rgba(48,168,96,0.2); border-radius:8px; padding:10px 8px; text-align:center;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Giriş (₺~)</div>
+          <div style="font-size:13px; font-weight:700; color:#30a860; font-family:'DM Mono',monospace;">{{ dayModal.totalIn }}</div>
+        </div>
+        <div style="background:rgba(192,40,64,0.08); border:1px solid rgba(192,40,64,0.2); border-radius:8px; padding:10px 8px; text-align:center;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Çıkış (₺~)</div>
+          <div style="font-size:13px; font-weight:700; color:#c02840; font-family:'DM Mono',monospace;">{{ dayModal.totalOut }}</div>
+        </div>
+        <div style="background:rgba(200,169,81,0.08); border:1px solid rgba(200,169,81,0.2); border-radius:8px; padding:10px 8px; text-align:center;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">{{ dayModal.netLabel }}</div>
+          <div style="font-size:13px; font-weight:700; color:{{ dayModal.netColor }}; font-family:'DM Mono',monospace;">{{ dayModal.netFormatted }}</div>
+        </div>
+      </div>
+      <!-- Empty state -->
+      <sc-if value="{{ dayModal.isEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center; padding:32px 20px; color:#3a4e68; font-size:13px;">Bu gün için vade kaydı yok</div>
+      </sc-if>
+      <!-- Record list -->
+      <sc-for list="{{ dayModal.records }}" as="drec" hint-placeholder-count="0">
+        <div style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.07); border-radius:9px; padding:13px 14px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <div style="width:7px; height:7px; border-radius:50%; background:{{ drec.typeColor }}; flex-shrink:0;"></div>
+              <span style="font-size:9px; color:{{ drec.typeColor }}; font-weight:600; text-transform:uppercase; letter-spacing:1.2px;">{{ drec.typeName }}</span>
+            </div>
+            <span style="font-size:15px; font-weight:700; color:{{ drec.typeColor }}; font-family:'DM Mono',monospace;">{{ drec.currencySymbol }}{{ drec.tutarFormatted }}</span>
+          </div>
+          <div style="font-size:13px; color:#e0d8c8; font-weight:600; margin-bottom:5px;">{{ drec.firma }}</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:10px; color:#3a4e68;">{{ drec.bankaAdi }}</span>
+            <sc-if value="{{ drec.hasCekNo }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:9px; color:#3a4e68; font-family:'DM Mono',monospace; background:rgba(255,255,255,0.05); border-radius:3px; padding:1px 6px; letter-spacing:0.5px;">{{ drec.cekNo }}</span>
+            </sc-if>
+            <span style="font-size:10px; color:{{ drec.urgencyColor }}; background:{{ drec.urgencyBg }}; border-radius:3px; padding:1px 6px; margin-left:auto;">{{ drec.daysLabel }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ══════ DETAIL MODAL ══════ -->
+<sc-if value="{{ hasDetailRecord }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDetailBg }}" style="position:fixed; inset:0; background:rgba(0,0,0,0.74); z-index:100; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.22s ease;">
+    <div onClick="{{ stopProp }}" style="background:#0b1424; border:1px solid rgba(200,169,81,0.16); border-radius:14px; padding:22px; width:390px; max-width:92vw; box-shadow:0 24px 60px rgba(0,0,0,0.85); animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px;">
+        <div>
+          <div style="font-size:8px; color:{{ detailRecord.typeColor }}; text-transform:uppercase; letter-spacing:2.5px; margin-bottom:4px;">{{ detailRecord.typeName }}</div>
+          <div style="font-size:18px; font-weight:700; color:#e0d8c8; line-height:1.2; max-width:285px;">{{ detailRecord.firma }}</div>
+        </div>
+        <button class="mc" onClick="{{ closeDetail }}" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:#2a3850; border-radius:7px; width:28px; height:28px; cursor:pointer; font-size:16px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">×</button>
+      </div>
+      <div style="background:rgba(200,169,81,0.05); border:1px solid rgba(200,169,81,0.1); border-radius:9px; padding:13px; margin-bottom:12px; text-align:center;">
+        <div style="font-size:8px; color:#2a3850; letter-spacing:2px; text-transform:uppercase; margin-bottom:5px;">Tutar</div>
+        <div style="font-size:28px; font-weight:700; color:#c8a951; letter-spacing:-1px; font-family:'DM Mono',monospace;">{{ detailRecord.currencySymbol }}{{ detailRecord.tutarFormatted }}</div>
+        <div style="font-size:9px; color:#4a6080; margin-top:2px;">{{ detailRecord.paraBirimi }}</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:12px;">
+        <div style="background:rgba(255,255,255,0.022); border-radius:7px; padding:8px 10px;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Başlangıç</div>
+          <div style="font-size:11px; color:#e0d8c8; font-weight:500;">{{ detailRecord.baslangicTarihiLabel }}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.022); border-radius:7px; padding:8px 10px;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Son Ödeme</div>
+          <div style="font-size:11px; color:{{ detailRecord.dueDateColor }}; font-weight:600;">{{ detailRecord.sonOdemeTarihiLabel }}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.022); border-radius:7px; padding:8px 10px;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Banka</div>
+          <div style="font-size:11px; color:#e0d8c8; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ detailRecord.bankaAdi }}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.022); border-radius:7px; padding:8px 10px;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Kalan</div>
+          <div style="font-size:11px; color:{{ detailRecord.urgencyColor }}; font-weight:600;">{{ detailRecord.daysLabel }}</div>
+        </div>
+      </div>
+      <sc-if value="{{ detailRecord.hasCekNo }}" hint-placeholder-val="{{ false }}">
+        <div style="background:rgba(255,255,255,0.022); border-radius:7px; padding:8px 10px; margin-bottom:12px;">
+          <div style="font-size:7px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Çek Numarası</div>
+          <div style="font-size:13px; color:#e0d8c8; font-weight:500; font-family:'DM Mono',monospace; letter-spacing:1.5px;">{{ detailRecord.cekNo }}</div>
+        </div>
+      </sc-if>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+        <div style="flex:1; height:1px; background:rgba(255,255,255,0.05);"></div>
+        <div style="background:{{ detailRecord.statusBg }}; border:1px solid {{ detailRecord.statusBorder }}; color:{{ detailRecord.statusColor }}; border-radius:20px; padding:3px 12px; font-size:9px; font-weight:500;">{{ detailRecord.durumLabel }}</div>
+        <div style="flex:1; height:1px; background:rgba(255,255,255,0.05);"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-s" onClick="{{ closeDetail }}" style="flex:1; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:#4a6080; border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:500;">Kapat</button>
+        <button class="btn-p" onClick="{{ completeRecord }}" style="flex:2; background:{{ detailRecord.completeBtnGrad }}; border:none; color:white; border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:700; box-shadow:{{ detailRecord.completeBtnShadow }};">✓ {{ detailRecord.completeLabel }}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ══════ ADD FORM MODAL ══════ -->
+<sc-if value="{{ showAddForm }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeAddFormBg }}" style="position:fixed; inset:0; background:rgba(0,0,0,0.74); z-index:100; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.22s ease;">
+    <div onClick="{{ stopProp }}" style="background:#0b1424; border:1px solid rgba(200,169,81,0.16); border-radius:14px; padding:22px; width:410px; max-width:92vw; box-shadow:0 24px 60px rgba(0,0,0,0.85); animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <div>
+          <div style="font-size:8px; color:#c8a951; letter-spacing:2.5px; text-transform:uppercase; margin-bottom:4px;">Yeni Kayıt</div>
+          <div style="font-size:16px; font-weight:700; color:#e0d8c8;">{{ addFormTitle }}</div>
+        </div>
+        <button class="mc" onClick="{{ closeAddForm }}" style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:#2a3850; border-radius:7px; width:28px; height:28px; cursor:pointer; font-size:16px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">×</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:9px; margin-bottom:16px;">
+        <div>
+          <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Firma / Kişi Adı *</label>
+          <input value="{{ formData.firma }}" onChange="{{ updateFormField }}" data-field="firma" placeholder="Firma veya kişi adı" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:inherit; font-size:12px; color:#e0d8c8; transition:all 0.2s;">
+        </div>
+        <div style="display:flex; gap:7px;">
+          <div style="flex:1;">
+            <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Tutar *</label>
+            <input type="number" value="{{ formData.tutar }}" onChange="{{ updateFormField }}" data-field="tutar" placeholder="0" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:'DM Mono',monospace; font-size:12px; color:#e0d8c8; transition:all 0.2s;">
+          </div>
+          <div style="width:82px;">
+            <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Birim</label>
+            <select value="{{ formData.paraBirimi }}" onChange="{{ updateFormField }}" data-field="paraBirimi" style="width:100%; background:#0b1424; border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 7px; font-family:inherit; font-size:11px; color:#e0d8c8; cursor:pointer; transition:all 0.2s;">
+              <option value="TL">₺ TL</option>
+              <option value="USD">$ USD</option>
+              <option value="EUR">€ EUR</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Banka Adı</label>
+          <input value="{{ formData.bankaAdi }}" onChange="{{ updateFormField }}" data-field="bankaAdi" placeholder="Örn: Garanti BBVA" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:inherit; font-size:12px; color:#e0d8c8; transition:all 0.2s;">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+          <div>
+            <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Başlangıç Tarihi</label>
+            <input type="date" value="{{ formData.baslangicTarihi }}" onChange="{{ updateFormField }}" data-field="baslangicTarihi" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:inherit; font-size:11px; color:#e0d8c8; color-scheme:dark; transition:all 0.2s;">
+          </div>
+          <div>
+            <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Son Ödeme *</label>
+            <input type="date" value="{{ formData.sonOdemeTarihi }}" onChange="{{ updateFormField }}" data-field="sonOdemeTarihi" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:inherit; font-size:11px; color:#e0d8c8; color-scheme:dark; transition:all 0.2s;">
+          </div>
+        </div>
+        <sc-if value="{{ isCheckForm }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Çek Numarası</label>
+            <input value="{{ formData.cekNo }}" onChange="{{ updateFormField }}" data-field="cekNo" placeholder="Örn: 0254781" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:'DM Mono',monospace; font-size:12px; color:#e0d8c8; letter-spacing:1px; transition:all 0.2s;">
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-s" onClick="{{ closeAddForm }}" style="flex:1; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:#4a6080; border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:500;">İptal</button>
+        <button class="btn-p" onClick="{{ saveRecord }}" style="flex:2; background:linear-gradient(135deg,#a87a1e,#d8b838); border:none; color:#060c16; border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:700; box-shadow:0 4px 14px rgba(200,169,81,0.28);">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  STORAGE_KEY = 'finans_kayitlar_v1';
+  FX = { TL: 1, USD: 32, EUR: 35 };
+
+  // Banknote palette: currency × direction (in/out)
+  PALL = {
+    'TL-in':   { bg1:'#5a3a08', bg2:'#c8a951', bg3:'#e8c860', tc:'#fffae0', bd:'rgba(232,200,96,0.5)',   sym:'₺',
+                 t3:'scale(0.88) translate(3px,-2px) rotateZ(-2deg)',   t2:'scale(0.94) translate(1.5px,-1px) rotateZ(-1deg)',   t1:'rotateY(-5deg) rotateZ(0.5deg)', sh:'-2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.2)' },
+    'TL-out':  { bg1:'#380608', bg2:'#882010', bg3:'#b04030', tc:'#ffd8c8', bd:'rgba(176,64,48,0.5)',    sym:'₺',
+                 t3:'scale(0.88) translate(-3px,-2px) rotateZ(2deg)',   t2:'scale(0.94) translate(-1.5px,-1px) rotateZ(1deg)',   t1:'rotateY(5deg) rotateZ(-0.5deg)', sh:'2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.14)' },
+    'USD-in':  { bg1:'#185828', bg2:'#28a058', bg3:'#38c880', tc:'#ccffdf', bd:'rgba(56,200,128,0.5)',   sym:'$',
+                 t3:'scale(0.88) translate(3px,-2px) rotateZ(-2deg)',   t2:'scale(0.94) translate(1.5px,-1px) rotateZ(-1deg)',   t1:'rotateY(-5deg) rotateZ(0.5deg)', sh:'-2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.2)' },
+    'USD-out': { bg1:'#182808', bg2:'#385018', bg3:'#507830', tc:'#e0f0cc', bd:'rgba(80,120,48,0.5)',    sym:'$',
+                 t3:'scale(0.88) translate(-3px,-2px) rotateZ(2deg)',   t2:'scale(0.94) translate(-1.5px,-1px) rotateZ(1deg)',   t1:'rotateY(5deg) rotateZ(-0.5deg)', sh:'2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.14)' },
+    'EUR-in':  { bg1:'#182070', bg2:'#2848c8', bg3:'#3a70f8', tc:'#ccd8ff', bd:'rgba(58,112,248,0.5)',  sym:'€',
+                 t3:'scale(0.88) translate(3px,-2px) rotateZ(-2deg)',   t2:'scale(0.94) translate(1.5px,-1px) rotateZ(-1deg)',   t1:'rotateY(-5deg) rotateZ(0.5deg)', sh:'-2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.2)' },
+    'EUR-out': { bg1:'#280870', bg2:'#5020b0', bg3:'#7038d8', tc:'#e8ccff', bd:'rgba(112,56,216,0.5)',  sym:'€',
+                 t3:'scale(0.88) translate(-3px,-2px) rotateZ(2deg)',   t2:'scale(0.94) translate(-1.5px,-1px) rotateZ(1deg)',   t1:'rotateY(5deg) rotateZ(-0.5deg)', sh:'2px 2px 7px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.14)' },
+  };
+
+  SAMPLE_DATA = [
+    { id:'r1',  type:'nakit-gelen', firma:'ABC Tekstil A.Ş.',     tutar:75000,  paraBirimi:'TL',  baslangicTarihi:'2026-06-01', sonOdemeTarihi:'2026-06-22', bankaAdi:'Garanti BBVA',    cekNo:'',        durum:'beklemede' },
+    { id:'r2',  type:'nakit-gelen', firma:'XYZ Teknoloji Ltd.',    tutar:12500,  paraBirimi:'USD', baslangicTarihi:'2026-06-10', sonOdemeTarihi:'2026-07-05', bankaAdi:'İş Bankası',      cekNo:'',        durum:'beklemede' },
+    { id:'r3',  type:'nakit-gelen', firma:'Mega Market A.Ş.',      tutar:45000,  paraBirimi:'TL',  baslangicTarihi:'2026-06-15', sonOdemeTarihi:'2026-06-30', bankaAdi:'Akbank',          cekNo:'',        durum:'beklemede' },
+    { id:'r4',  type:'nakit-gelen', firma:'Euro Import Ltd.',       tutar:8500,   paraBirimi:'EUR', baslangicTarihi:'2026-06-18', sonOdemeTarihi:'2026-07-15', bankaAdi:'Yapı Kredi',      cekNo:'',        durum:'beklemede' },
+    { id:'r5',  type:'nakit-giden', firma:'TEDAŞ Elektrik',         tutar:18500,  paraBirimi:'TL',  baslangicTarihi:'2026-06-01', sonOdemeTarihi:'2026-06-20', bankaAdi:'Ziraat Bankası',  cekNo:'',        durum:'beklemede' },
+    { id:'r6',  type:'nakit-giden', firma:'Ofis Kira – Levent',     tutar:45000,  paraBirimi:'TL',  baslangicTarihi:'2026-06-01', sonOdemeTarihi:'2026-07-01', bankaAdi:'Garanti BBVA',    cekNo:'',        durum:'beklemede' },
+    { id:'r7',  type:'nakit-giden', firma:'Orhan Metal A.Ş.',       tutar:95000,  paraBirimi:'TL',  baslangicTarihi:'2026-06-10', sonOdemeTarihi:'2026-06-25', bankaAdi:'İş Bankası',      cekNo:'',        durum:'beklemede' },
+    { id:'r8',  type:'nakit-giden', firma:'İzmir Depo A.Ş.',        tutar:5000,   paraBirimi:'EUR', baslangicTarihi:'2026-06-15', sonOdemeTarihi:'2026-07-10', bankaAdi:'Akbank',          cekNo:'',        durum:'beklemede' },
+    { id:'r9',  type:'cek-alacak',  firma:'Varan Lojistik A.Ş.',    tutar:85000,  paraBirimi:'TL',  baslangicTarihi:'2026-06-05', sonOdemeTarihi:'2026-06-28', bankaAdi:'İş Bankası',      cekNo:'2019304', durum:'beklemede' },
+    { id:'r10', type:'cek-alacak',  firma:'Demirci İnşaat A.Ş.',    tutar:120000, paraBirimi:'TL',  baslangicTarihi:'2026-06-01', sonOdemeTarihi:'2026-07-20', bankaAdi:'Garanti BBVA',    cekNo:'0254781', durum:'beklemede' },
+    { id:'r11', type:'cek-alacak',  firma:'Koç Holding Tedarik',    tutar:250000, paraBirimi:'TL',  baslangicTarihi:'2026-07-01', sonOdemeTarihi:'2026-08-05', bankaAdi:'Yapı Kredi',      cekNo:'0381204', durum:'beklemede' },
+    { id:'r12', type:'cek-odeme',   firma:'Sevinç Ambalaj Ltd.',     tutar:48500,  paraBirimi:'TL',  baslangicTarihi:'2026-06-01', sonOdemeTarihi:'2026-06-25', bankaAdi:'Akbank',          cekNo:'0219834', durum:'beklemede' },
+    { id:'r13', type:'cek-odeme',   firma:'Yapı Malzeme A.Ş.',      tutar:160000, paraBirimi:'TL',  baslangicTarihi:'2026-06-15', sonOdemeTarihi:'2026-07-15', bankaAdi:'Ziraat Bankası',  cekNo:'0543219', durum:'beklemede' },
+    { id:'r14', type:'cek-odeme',   firma:'Türkay Metal Ltd.',       tutar:75000,  paraBirimi:'TL',  baslangicTarihi:'2026-07-01', sonOdemeTarihi:'2026-08-10', bankaAdi:'İş Bankası',      cekNo:'0884412', durum:'beklemede' },
+  ];
+
+  state = {
+    records:        this.loadRecords(),
+    selectedRecord: null,
+    calendarOffset: 0,
+    showDetail:     null,
+    showAddForm:    false,
+    addFormType:    null,
+    formData:       this.emptyForm(),
+    showDayModal:   false,
+    dayModal:       null,
+  };
+
+  componentDidMount() {
+    this._lastWheel = 0;
+    this._clickTimer = null;
+
+    // Wheel → navigate calendar weeks
+    const zone = document.querySelector('.cal-zone');
+    if (zone) {
+      this._wheelFn = (e) => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - this._lastWheel < 360) return;
+        this._lastWheel = now;
+        this.setState(s => ({ calendarOffset: s.calendarOffset + (e.deltaY > 0 ? 1 : -1) }));
+      };
+      zone.addEventListener('wheel', this._wheelFn, { passive: false });
+    }
+
+    // Double-click on payment card → open detail popup
+    const panel = document.querySelector('.right-panel');
+    if (panel) {
+      this._dblFn = (e) => {
+        const card = e.target.closest('.fincard[data-id]');
+        if (!card) return;
+        clearTimeout(this._clickTimer);
+        const id = card.dataset.id;
+        const rec = this.state.records.find(r => r.id === id);
+        if (rec) this.setState({ showDetail: id, selectedRecord: rec });
+      };
+      panel.addEventListener('dblclick', this._dblFn);
+    }
+  }
+
+  componentWillUnmount() {
+    const zone = document.querySelector('.cal-zone');
+    if (zone && this._wheelFn) zone.removeEventListener('wheel', this._wheelFn);
+    const panel = document.querySelector('.right-panel');
+    if (panel && this._dblFn) panel.removeEventListener('dblclick', this._dblFn);
+    clearTimeout(this._clickTimer);
+  }
+
+  loadRecords() {
+    try {
+      const s = localStorage.getItem(this.STORAGE_KEY);
+      if (s) { const d = JSON.parse(s); if (Array.isArray(d) && d.length) return d; }
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(this.SAMPLE_DATA));
+  }
+
+  saveRecords(recs) {
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(recs)); } catch(e) {}
+  }
+
+  emptyForm() {
+    const t = new Date();
+    const d = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    return { firma:'', tutar:'', paraBirimi:'TL', baslangicTarihi:d, sonOdemeTarihi:d, bankaAdi:'', cekNo:'' };
+  }
+
+  fmt(n)  { return new Intl.NumberFormat('tr-TR').format(Math.round(Number(n))); }
+
+  fmtDate(s) {
+    if (!s) return '—';
+    const p = s.split('-');
+    const ay = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+    return `${p[2]} ${ay[parseInt(p[1])-1]} ${p[0]}`;
+  }
+
+  daysUntil(s) {
+    const d = new Date(s); d.setHours(0,0,0,0);
+    const n = new Date(); n.setHours(0,0,0,0);
+    return Math.round((d - n) / 86400000);
+  }
+
+  sym(pb) { return { TL:'₺', USD:'$', EUR:'€' }[pb] || pb; }
+
+  enrichRecord(r) {
+    if (!r) return null;
+    const days = this.daysUntil(r.sonOdemeTarihi);
+    let daysLabel, urgencyColor, urgencyBg, dueDateColor;
+    if      (days < 0)  { daysLabel=`${Math.abs(days)}g geçti`; urgencyColor='#ff5050'; urgencyBg='rgba(255,80,80,0.1)';   dueDateColor='#ff5050'; }
+    else if (days === 0){ daysLabel='Bugün!';                    urgencyColor='#ffaa00'; urgencyBg='rgba(255,170,0,0.12)';  dueDateColor='#ffaa00'; }
+    else if (days <= 3) { daysLabel=`${days} gün`;              urgencyColor='#ffaa00'; urgencyBg='rgba(255,170,0,0.1)';   dueDateColor='#ffaa00'; }
+    else if (days <= 7) { daysLabel=`${days} gün`;              urgencyColor='#c8a951'; urgencyBg='rgba(200,169,81,0.1)';  dueDateColor='#c8a951'; }
+    else                { daysLabel=`${days} gün`;              urgencyColor='#3a4e68'; urgencyBg='rgba(58,78,104,0.08)';  dueDateColor='#6a8aaa'; }
+
+    const typeN = {'nakit-gelen':'Nakit Gelen','nakit-giden':'Nakit Giden','cek-alacak':'Çek Alacak','cek-odeme':'Çek Ödenecek'};
+    const typeC = {'nakit-gelen':'#30a860','nakit-giden':'#c02840','cek-alacak':'#1e9878','cek-odeme':'#be5220'};
+    const isInc = r.type==='nakit-gelen' || r.type==='cek-alacak';
+    return {
+      ...r,
+      currencySymbol:       this.sym(r.paraBirimi),
+      tutarFormatted:       this.fmt(r.tutar),
+      sonOdemeTarihiLabel:  this.fmtDate(r.sonOdemeTarihi),
+      baslangicTarihiLabel: this.fmtDate(r.baslangicTarihi),
+      daysLabel, urgencyColor, urgencyBg, dueDateColor,
+      typeName:     typeN[r.type] || r.type,
+      typeColor:    typeC[r.type] || '#8a96b0',
+      hasCekNo:     !!(r.cekNo && r.cekNo.trim()),
+      durumLabel:   r.durum==='beklemede' ? 'Beklemede' : r.durum==='kismen-odendi' ? 'Kısmen Ödendi' : 'Tamamlandı',
+      statusBg:     r.durum==='beklemede' ? 'rgba(200,169,81,0.08)' : 'rgba(48,168,96,0.08)',
+      statusBorder: r.durum==='beklemede' ? 'rgba(200,169,81,0.25)' : 'rgba(48,168,96,0.25)',
+      statusColor:  r.durum==='beklemede' ? '#c8a951' : '#30a860',
+      completeBtnGrad:   isInc ? 'linear-gradient(135deg,#164830,#28885a)' : 'linear-gradient(135deg,#6a1422,#b82840)',
+      completeBtnShadow: isInc ? '0 4px 14px rgba(40,136,90,0.3)' : '0 4px 14px rgba(184,40,64,0.3)',
+      completeLabel: isInc ? 'Tahsilatı Tamamla' : 'Ödemeyi Tamamla',
+    };
+  }
+
+  buildCalendar(today, offset, records, selectedRecord) {
+    const center = new Date(today);
+    center.setDate(today.getDate() + offset * 7);
+    const dow = center.getDay();
+    const monday = new Date(center);
+    monday.setDate(center.getDate() - (dow === 0 ? 6 : dow - 1));
+    const start = new Date(monday);
+    start.setDate(monday.getDate() - 4 * 7);
+
+    let rs = null, re = null;
+    if (selectedRecord) {
+      rs = new Date(selectedRecord.baslangicTarihi); rs.setHours(0,0,0,0);
+      re = new Date(selectedRecord.sonOdemeTarihi);  re.setHours(0,0,0,0);
+    }
+
+    const active = records.filter(r => r.durum !== 'tamamlandi');
+    const weeks = [];
+
+    for (let w = 0; w < 9; w++) {
+      const days = [];
+      let rowHasToday = false;
+
+      for (let d = 0; d < 7; d++) {
+        const date = new Date(start);
+        date.setDate(start.getDate() + w * 7 + d);
+        date.setHours(0,0,0,0);
+
+        const isToday  = date.getTime() === today.getTime();
+        const isCurrMo = date.getMonth() === today.getMonth();
+        if (isToday) rowHasToday = true;
+
+        const dayRecs = active.filter(r => {
+          const due = new Date(r.sonOdemeTarihi); due.setHours(0,0,0,0);
+          return due.getTime() === date.getTime();
+        });
+
+        let netTL = 0;
+        dayRecs.forEach(r => {
+          const v = r.tutar * (this.FX[r.paraBirimi] || 1);
+          if (r.type==='nakit-gelen'||r.type==='cek-alacak') netTL+=v; else netTL-=v;
+        });
+
+        const isRangeStart = !!(rs && date.getTime() === rs.getTime());
+        const isRangeEnd   = !!(re && date.getTime() === re.getTime());
+        const isRangeMid   = !!(rs && re && date > rs && date < re);
+
+        let bg, bdr, shadow, z;
+        if (isToday) {
+          bg='rgba(200,169,81,0.12)'; bdr='2px solid rgba(200,169,81,0.6)';
+          shadow='0 4px 18px rgba(200,169,81,0.2),1px 1px 0 rgba(0,0,0,0.3)'; z='2';
+        } else if (isRangeEnd) {
+          bg='rgba(200,169,81,0.22)'; bdr='2px solid #c8a951';
+          shadow='0 0 14px rgba(200,169,81,0.28),1px 1px 0 rgba(0,0,0,0.25)'; z='1';
+        } else if (isRangeStart) {
+          bg='rgba(200,169,81,0.09)'; bdr='1px solid rgba(200,169,81,0.35)';
+          shadow='1px 1px 0 rgba(0,0,0,0.22)'; z='1';
+        } else if (isRangeMid) {
+          bg='rgba(200,169,81,0.05)'; bdr='1px solid rgba(200,169,81,0.18)';
+          shadow='1px 1px 0 rgba(0,0,0,0.2)'; z='0';
+        } else if (netTL > 0) {
+          const a = Math.min(0.28, netTL/300000*0.22+0.06).toFixed(3);
+          bg=`rgba(30,120,70,${a})`; bdr='1px solid rgba(30,120,70,0.28)';
+          shadow='1px 1px 0 rgba(0,0,0,0.22)'; z='0';
+        } else if (netTL < 0) {
+          const a = Math.min(0.28, Math.abs(netTL)/300000*0.22+0.06).toFixed(3);
+          bg=`rgba(120,28,48,${a})`; bdr='1px solid rgba(120,28,48,0.28)';
+          shadow='1px 1px 0 rgba(0,0,0,0.22)'; z='0';
+        } else {
+          bg  = isCurrMo ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.012)';
+          bdr = isCurrMo ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(255,255,255,0.04)';
+          shadow='1px 1px 0 rgba(0,0,0,0.2)'; z='0';
+        }
+
+        // Build 3D banknote stack items
+        const items = dayRecs.slice(0, 3).map(r => {
+          const isIn   = r.type==='nakit-gelen'||r.type==='cek-alacak';
+          const isChk  = r.type==='cek-alacak'||r.type==='cek-odeme';
+          const key    = `${r.paraBirimi}-${isIn?'in':'out'}`;
+          const pal    = this.PALL[key] || this.PALL['TL-in'];
+          return {
+            bg1: pal.bg1, bg2: pal.bg2, bg3: pal.bg3,
+            textCol: pal.tc, bdColor: pal.bd,
+            tfm3: pal.t3, tfm2: pal.t2, tfm1: pal.t1,
+            shadow: pal.sh,
+            sym:    isChk ? 'ÇEK' : pal.sym,
+            amount: this.fmt(r.tutar),
+            noteH:  '18px',
+          };
+        });
+
+        days.push({
+          // Use underscore-separated date string as ID for easy parsing
+          id:       `${date.getFullYear()}_${date.getMonth()}_${date.getDate()}`,
+          num:      date.getDate(),
+          isToday, isCurrMo, isRangeStart, isRangeEnd, isRangeMid,
+          bg, bdr, shadow, z,
+          cellFlex: isToday ? '1.5' : '1',
+          numSz:    isToday ? '15px' : '10px',
+          numWt:    isToday ? '700'  : '400',
+          numCol:   isToday ? '#c8a951' : isCurrMo ? '#b8b0a0' : '#253244',
+          items,
+        });
+      }
+
+      weeks.push({ id:`w-${w}`, flex: rowHasToday ? '1.5' : '1', days });
+    }
+    return weeks;
+  }
+
+  colTotal(list) {
+    if (!list.length) return '—';
+    const m = {};
+    list.forEach(r => { m[r.paraBirimi] = (m[r.paraBirimi] || 0) + r.tutar; });
+    return Object.entries(m).map(([pb, v]) => `${this.sym(pb)}${this.fmt(v)}`).join(' · ');
+  }
+
+  renderVals() {
+    const { records, selectedRecord, calendarOffset, showDetail, showAddForm, addFormType, formData, showDayModal, dayModal } = this.state;
+    const today = new Date(); today.setHours(0,0,0,0);
+
+    const active   = records.filter(r => r.durum !== 'tamamlandi');
+    const byType   = t => active.filter(r => r.type === t)
+      .sort((a,b) => new Date(a.sonOdemeTarihi)-new Date(b.sonOdemeTarihi))
+      .map(r => this.enrichRecord(r));
+
+    const nakitGelen = byType('nakit-gelen');
+    const nakitGiden = byType('nakit-giden');
+    const cekAlacak  = byType('cek-alacak');
+    const cekOdeme   = byType('cek-odeme');
+    const calRows    = this.buildCalendar(today, calendarOffset, records, selectedRecord);
+
+    const cx = new Date(today); cx.setDate(today.getDate() + calendarOffset * 7);
+    const calTitle = cx.toLocaleDateString('tr-TR', { month:'long', year:'numeric' });
+    const calLabel = calendarOffset === 0 ? 'Bugün merkez' :
+      `${Math.abs(calendarOffset)} hafta ${calendarOffset > 0 ? 'ileri' : 'geri'}`;
+
+    const enrichedSel  = selectedRecord ? this.enrichRecord(selectedRecord) : null;
+    const detailRecord = showDetail ? this.enrichRecord(records.find(r=>r.id===showDetail)||null) : null;
+
+    // Compute day modal display data
+    const dmRaw = dayModal;
+    const hasDayModal = !!(showDayModal && dmRaw);
+    const dmDisplay = hasDayModal ? {
+      dateLabel:    dmRaw.dateLabel,
+      animOrigin:   dmRaw.animOrigin,
+      totalIn:      dmRaw.totalIn,
+      totalOut:     dmRaw.totalOut,
+      netFormatted: dmRaw.netFormatted,
+      netColor:     dmRaw.netColor,
+      netLabel:     dmRaw.netLabel,
+      isEmpty:      dmRaw.rawRecords.length === 0,
+      records:      dmRaw.rawRecords.map(r => this.enrichRecord(r)),
+    } : { dateLabel:'', animOrigin:'50% 50%', totalIn:'0', totalOut:'0', netFormatted:'0', netColor:'#8a96b0', netLabel:'—', isEmpty:true, records:[] };
+
+    const formTitles = {
+      'nakit-gelen':'Nakit Gelir Ekle','nakit-giden':'Nakit Gider Ekle',
+      'cek-alacak':'Çek Alacak Ekle','cek-odeme':'Çek Ödenecek Ekle',
+    };
+
+    return {
+      dayLabels: ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],
+      calRows, calTitle, calLabel,
+
+      nakitGelen, nakitGiden, cekAlacak, cekOdeme,
+      nakitGelenEmpty: nakitGelen.length===0,
+      nakitGidenEmpty: nakitGiden.length===0,
+      cekAlacakEmpty:  cekAlacak.length===0,
+      cekOdemeEmpty:   cekOdeme.length===0,
+      nakitGelenTotal: this.colTotal(nakitGelen),
+      nakitGidenTotal: this.colTotal(nakitGiden),
+      cekAlacakTotal:  this.colTotal(cekAlacak),
+      cekOdemeTotal:   this.colTotal(cekOdeme),
+
+      hasSelectedRecord: !!enrichedSel,
+      selectedRecord:    enrichedSel,
+      hasDetailRecord:   !!detailRecord,
+      detailRecord,
+      hasDayModal,
+      dayModal:          dmDisplay,
+      showAddForm,
+      isCheckForm:  addFormType==='cek-alacak'||addFormType==='cek-odeme',
+      addFormTitle: formTitles[addFormType]||'Yeni Kayıt',
+      formData,
+
+      prevWeek:       () => this.setState(s=>({calendarOffset:s.calendarOffset-1})),
+      nextWeek:       () => this.setState(s=>({calendarOffset:s.calendarOffset+1})),
+      deselectRecord: () => this.setState({selectedRecord:null}),
+
+      // Single click on day cell → day popup
+      onDayClick: (e) => {
+        const cell = e.currentTarget;
+        const rect = cell.getBoundingClientRect();
+        const dayId = cell.dataset.dayid;
+        if (!dayId) return;
+
+        const parts = dayId.split('_').map(Number);
+        const date = new Date(parts[0], parts[1], parts[2]);
+        date.setHours(0,0,0,0);
+
+        const curRecs = this.state.records;
+        const rawRecords = curRecs.filter(r => {
+          if (r.durum === 'tamamlandi') return false;
+          const due = new Date(r.sonOdemeTarihi); due.setHours(0,0,0,0);
+          return due.getTime() === date.getTime();
+        });
+
+        let inTL = 0, outTL = 0;
+        rawRecords.forEach(r => {
+          const v = r.tutar * (this.FX[r.paraBirimi] || 1);
+          if (r.type==='nakit-gelen'||r.type==='cek-alacak') inTL+=v; else outTL+=v;
+        });
+        const net = inTL - outTL;
+
+        // Compute transform-origin for grow-from-cell animation
+        // Approximate modal size: 450×520. Modal centered at viewport center.
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const mW = 450, mH = 520;
+        const mLeft = (vw - mW) / 2, mTop = (vh - mH) / 2;
+        const oX = Math.round(rect.left + rect.width/2 - mLeft);
+        const oY = Math.round(rect.top + rect.height/2 - mTop);
+        const animOrigin = `${oX}px ${oY}px`;
+
+        const wd = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+        const mo = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+        const dateLabel = `${date.getDate()} ${mo[date.getMonth()]} ${date.getFullYear()}, ${wd[date.getDay()]}`;
+
+        this.setState({
+          showDayModal: true,
+          dayModal: {
+            dateLabel, animOrigin, rawRecords,
+            totalIn:      this.fmt(inTL),
+            totalOut:     this.fmt(outTL),
+            netFormatted: this.fmt(Math.abs(net)),
+            netColor:     net > 0 ? '#30a860' : net < 0 ? '#c02840' : '#8a96b0',
+            netLabel:     net > 0 ? 'Net Alacak' : net < 0 ? 'Net Borç' : 'Dengeli',
+          },
+        });
+      },
+
+      closeDayModal:    () => this.setState({showDayModal:false, dayModal:null}),
+      closeDayModalBg:  (e) => { if (e.target===e.currentTarget) this.setState({showDayModal:false, dayModal:null}); },
+
+      // Single click on record card: debounced select (calendar range)
+      onRecordClick: (e) => {
+        const id  = e.currentTarget.dataset.id;
+        const rec = records.find(r => r.id === id);
+        if (!rec) return;
+        clearTimeout(this._clickTimer);
+        this._clickTimer = window.setTimeout(() => {
+          this.setState({ selectedRecord: rec, showDetail: null });
+        }, 220);
+      },
+
+      closeDetail:    () => this.setState({showDetail:null}),
+      closeDetailBg:  (e) => { if (e.target===e.currentTarget) this.setState({showDetail:null}); },
+      stopProp:       (e) => e.stopPropagation(),
+
+      completeRecord: () => {
+        if (!showDetail) return;
+        const upd = records.map(r => r.id===showDetail ? {...r,durum:'tamamlandi'} : r);
+        this.saveRecords(upd);
+        this.setState({records:upd, showDetail:null, selectedRecord:null});
+      },
+
+      openNakitGelenForm: () => this.setState({showAddForm:true,addFormType:'nakit-gelen',formData:this.emptyForm()}),
+      openNakitGidenForm: () => this.setState({showAddForm:true,addFormType:'nakit-giden',formData:this.emptyForm()}),
+      openCekAlacakForm:  () => this.setState({showAddForm:true,addFormType:'cek-alacak', formData:this.emptyForm()}),
+      openCekOdemeForm:   () => this.setState({showAddForm:true,addFormType:'cek-odeme',  formData:this.emptyForm()}),
+      closeAddForm:       () => this.setState({showAddForm:false}),
+      closeAddFormBg:     (e) => { if (e.target===e.currentTarget) this.setState({showAddForm:false}); },
+
+      updateFormField: (e) => {
+        const field = e.currentTarget.dataset.field;
+        this.setState(s => ({formData:{...s.formData,[field]:e.target.value}}));
+      },
+
+      saveRecord: () => {
+        const {formData:fd, addFormType:t} = this.state;
+        if (!fd.firma||!fd.tutar||!fd.sonOdemeTarihi) return;
+        const rec = {
+          id:`rec_${Date.now()}`, type:t,
+          firma:fd.firma, tutar:parseFloat(fd.tutar),
+          paraBirimi:fd.paraBirimi,
+          baslangicTarihi:fd.baslangicTarihi||fd.sonOdemeTarihi,
+          sonOdemeTarihi:fd.sonOdemeTarihi,
+          bankaAdi:fd.bankaAdi||'—', cekNo:fd.cekNo||'',
+          durum:'beklemede',
+        };
+        const upd = [...records, rec];
+        this.saveRecords(upd);
+        this.setState({records:upd, showAddForm:false});
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>
