@@ -534,6 +534,16 @@ class Component extends DCLogic {
       };
       panel.addEventListener('dblclick', this._dblFn);
     }
+
+    // Esc → en üstteki açık pencereyi kapat (gün özeti z-index:200, diğerleri 100)
+    this._keyFn = (e) => {
+      if (e.key !== 'Escape') return;
+      const s = this.state;
+      if (s.showDayModal)      this.setState({ showDayModal: false, dayModal: null });
+      else if (s.showAddForm)  this.setState({ showAddForm: false });
+      else if (s.showDetail)   this.setState({ showDetail: null });
+    };
+    document.addEventListener('keydown', this._keyFn);
   }
 
   componentWillUnmount() {
@@ -541,6 +551,7 @@ class Component extends DCLogic {
     if (zone && this._wheelFn) zone.removeEventListener('wheel', this._wheelFn);
     const panel = document.querySelector('.right-panel');
     if (panel && this._dblFn) panel.removeEventListener('dblclick', this._dblFn);
+    if (this._keyFn) document.removeEventListener('keydown', this._keyFn);
     clearTimeout(this._clickTimer);
   }
 
