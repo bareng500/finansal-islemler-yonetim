@@ -582,8 +582,15 @@ class Component extends DCLogic {
     return `${p[2]} ${ay[parseInt(p[1])-1]} ${p[0]}`;
   }
 
+  // "YYYY-MM-DD" → yerel gece yarısı. new Date('2026-06-15') UTC olarak ayrıştırılır;
+  // UTC'nin gerisindeki saat dilimlerinde bu, vadeyi takvimde bir gün önceye kaydırırdı.
+  parseYMD(s) {
+    const [y, m, d] = String(s || '').split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
   daysUntil(s) {
-    const d = new Date(s); d.setHours(0,0,0,0);
+    const d = this.parseYMD(s);
     const n = new Date(); n.setHours(0,0,0,0);
     return Math.round((d - n) / 86400000);
   }
@@ -634,8 +641,8 @@ class Component extends DCLogic {
 
     let rs = null, re = null;
     if (selectedRecord) {
-      rs = new Date(selectedRecord.baslangicTarihi); rs.setHours(0,0,0,0);
-      re = new Date(selectedRecord.sonOdemeTarihi);  re.setHours(0,0,0,0);
+      rs = this.parseYMD(selectedRecord.baslangicTarihi);
+      re = this.parseYMD(selectedRecord.sonOdemeTarihi);
     }
 
     const active = records.filter(r => r.durum !== 'tamamlandi');
@@ -655,7 +662,7 @@ class Component extends DCLogic {
         if (isToday) rowHasToday = true;
 
         const dayRecs = active.filter(r => {
-          const due = new Date(r.sonOdemeTarihi); due.setHours(0,0,0,0);
+          const due = this.parseYMD(r.sonOdemeTarihi);
           return due.getTime() === date.getTime();
         });
 
@@ -827,7 +834,7 @@ class Component extends DCLogic {
         const curRecs = this.state.records;
         const rawRecords = curRecs.filter(r => {
           if (r.durum === 'tamamlandi') return false;
-          const due = new Date(r.sonOdemeTarihi); due.setHours(0,0,0,0);
+          const due = this.parseYMD(r.sonOdemeTarihi);
           return due.getTime() === date.getTime();
         });
 
