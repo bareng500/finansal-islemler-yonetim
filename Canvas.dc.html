@@ -410,7 +410,7 @@
         <div style="display:flex; gap:7px;">
           <div style="flex:1;">
             <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Tutar *</label>
-            <input type="number" value="{{ formData.tutar }}" onChange="{{ updateFormField }}" data-field="tutar" placeholder="0" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:'DM Mono',monospace; font-size:12px; color:#e0d8c8; transition:all 0.2s;">
+            <input type="number" step="any" min="0" value="{{ formData.tutar }}" onChange="{{ updateFormField }}" data-field="tutar" placeholder="0" style="width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:8px 11px; font-family:'DM Mono',monospace; font-size:12px; color:#e0d8c8; transition:all 0.2s;">
           </div>
           <div style="width:82px;">
             <label style="display:block; font-size:8px; color:#2a3850; text-transform:uppercase; letter-spacing:1px; margin-bottom:3px;">Birim</label>
@@ -573,7 +573,13 @@ class Component extends DCLogic {
     return { firma:'', tutar:'', paraBirimi:'TL', baslangicTarihi:d, sonOdemeTarihi:d, bankaAdi:'', cekNo:'' };
   }
 
-  fmt(n)  { return new Intl.NumberFormat('tr-TR').format(Math.round(Number(n))); }
+  // Kuruşlu tutarlar (ör. 1.250,50) tam sayıya yuvarlanmadan 2 ondalıkla gösterilir;
+  // tam sayılar eskisi gibi ondalıksız kalır (75.000).
+  fmt(n) {
+    const v = Number(n);
+    const kurus = Number.isInteger(v) ? 0 : 2;
+    return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: kurus, maximumFractionDigits: 2 }).format(v);
+  }
 
   fmtDate(s) {
     if (!s) return '—';
