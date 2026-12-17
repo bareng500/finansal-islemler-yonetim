@@ -664,7 +664,10 @@ class Component extends DCLogic {
         date.setHours(0,0,0,0);
 
         const isToday  = date.getTime() === today.getTime();
-        const isCurrMo = date.getMonth() === today.getMonth();
+        // Vurgulanan ay, başlıkta gösterilen ay (görünümün merkez haftası) ile aynı olmalı.
+        // Bugünün ayıyla karşılaştırmak, haftalar arasında gezinince başlıktaki ayın günlerini
+        // soluk bırakıyor; yıl da bakılmadığı için ertesi yılın aynı ayı vurgulanıyordu.
+        const isCurrMo = date.getMonth() === center.getMonth() && date.getFullYear() === center.getFullYear();
         if (isToday) rowHasToday = true;
 
         const dayRecs = active.filter(r => {
